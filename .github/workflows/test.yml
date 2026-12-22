@@ -1,0 +1,37 @@
+name: Test formula
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put brew on PATH (Linux)
+        if: runner.os == 'Linux'
+        run: echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+      - name: Tap this checkout
+        run: brew tap rust-motion/tap "$GITHUB_WORKSPACE"
+      - name: Install and test
+        run: |
+          brew install rust-motion/tap/rust-motion
+          brew test rust-motion/tap/rust-motion
+      - name: Render a video
+        run: |
+          rust-motion render --composition HelloWorld --duration 30 --output "$RUNNER_TEMP/video.mp4"
+          test -s "$RUNNER_TEMP/video.mp4"
